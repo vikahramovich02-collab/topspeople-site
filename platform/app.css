@@ -157,3 +157,16 @@ td,th{border-color:#EFF0F2}.rl article{border-radius:26px;background:var(--l);bo
 @media(max-width:1080px){.gn{flex-basis:72px;padding:8px 0 16px 12px}.gn button{border-radius:50%;width:52px;height:52px}.sh{overflow-x:auto}}
 @media(max-width:760px){.gn{flex-basis:auto;padding:6px 6px 8px;border-top:1px solid var(--g)}.gn button{border-radius:18px;width:auto;height:auto;padding:0 2px}.gt{padding:4px 14px 10px}.gm{padding:2px 14px 16px}.st{gap:4px 20px}.st b{font-size:20px;line-height:26px}.st small{font-size:16px}.g .dt{inset:0;width:100%;border-radius:0;box-shadow:none}}
 .g .dt{overflow:hidden}
+/* показ сверху и меню слева отделены тонкой серой линией, логотип меньше */
+.top{border-bottom:1px solid var(--g);padding-bottom:12px}.top .lg img{height:24px;width:auto}
+.gn{flex-basis:196px;padding:16px 14px 16px 16px;border-right:1px solid var(--g)}.gt{padding-top:16px}.g .dt{top:16px}.tm{color:var(--t)}
+.v-c main,.v-m main{padding-top:14px}
+@media(max-width:1080px){.gn{flex-basis:76px;padding:16px 12px}}
+@media(max-width:760px){.gn{flex-basis:auto;padding:6px 6px 8px;border-right:0}.gt{padding-top:12px}.g .dt{top:0}.top .lg img{height:22px}}
+.top{border:0}.now{border-bottom:1px solid var(--g);padding-bottom:12px}
+/* показ стоит над платформой, а логотип уже внутри неё, вровень с заголовком раздела */
+@media(min-width:761px){.top .lg{display:none}.top .sw{grid-column:2}.top .rs{grid-column:3;justify-self:end}
+.gn .lg{display:flex;align-items:center;height:46px;padding:0 0 0 10px;margin-bottom:12px}.gn .lg img{height:23px;width:auto}}
+@media(min-width:761px) and (max-width:1080px){.gn .lg{width:44px;padding:0 0 0 6px;overflow:hidden}.gn .lg img{height:26px;max-width:none}}
+@media(max-width:760px){.top .lg img{height:22px}}
+.kc strong{white-space:nowrap}.kc .k2{gap:7px}.kc .k2 .av{width:26px;height:26px}
