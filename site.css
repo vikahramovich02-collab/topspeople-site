@@ -560,8 +560,9 @@ dialog .em h3+p a{color:inherit}.em>.nut{width:170px}dialog .em{padding-top:44px
 .rv .my{align-self:stretch}.my .wd{grid-column:1/-1;grid-row:5;margin:2px 0 0}.my .ps{grid-column:1/-1;grid-row:6;margin-top:10px}
 .rv .ra{grid-column:1/-1;grid-row:7;margin:14px 0 0;padding:12px 16px 14px;border-radius:18px;background:#fff;font-size:16px;line-height:23px;overflow-wrap:anywhere;white-space:pre-line}.ra b{display:block;font-weight:500;color:var(--t);font-size:15px}
 
-/* партнёры: спокойная строка с названиями, без чужих логотипов */
-.ptn{display:flex;align-items:center;justify-content:space-between;gap:20px 48px;margin:clamp(28px,3vw,44px) var(--pad) 0}
-.ptn h2{font-size:18px;line-height:24px;font-weight:400;color:var(--t)}
-.ptn ul{display:flex;flex-wrap:wrap;gap:12px clamp(28px,5vw,80px);list-style:none;font-size:clamp(22px,2.2vw,30px);line-height:1.2;font-weight:500}
-@media(max-width:760px){.ptn{display:block}.ptn ul{margin-top:12px}}
+/* партнёры: логотипы строкой сразу под первым блоком */
+.ptn{display:flex;align-items:center;justify-content:space-between;gap:24px 48px;margin:clamp(36px,4vw,60px) var(--pad) 0}
+.ptn h2{font-size:clamp(20px,1.8vw,26px);line-height:1.2;font-weight:500}
+.ptn ul{display:flex;align-items:center;gap:clamp(36px,6vw,96px);list-style:none}
+.ptn img{display:block;width:auto}.p-21vek{height:36px}.p-newton{height:50px}.p-a100{height:48px}
+@media(max-width:760px){.ptn{display:block}.ptn ul{justify-content:space-between;gap:16px;margin-top:18px}.p-21vek{height:24px}.p-newton{height:33px}.p-a100{height:33px}}
