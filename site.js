@@ -23,7 +23,7 @@
   }
   let revs = mem('ol-reviews');
   // заказ живёт в CRM: оттуда мастер, цена и этап. Пока его там не открыли, это новая заявка
-  const crm = (o) => { try { return (JSON.parse(localStorage.getItem('ol-demo-5')).o || []).find((x) => x.src === o.id); } catch { return 0; } };
+  const crm = (o) => { try { return (JSON.parse(localStorage.getItem('ol-demo-6')).o || []).find((x) => x.src === o.id); } catch { return 0; } };
   const pict = (o) => { const g = o.i[0] ? o.i[0].id.split('#')[0] : (Object.keys(S).find((k) => S[k].t.toLowerCase() === o.msg.toLowerCase()) || (/электрик|розетк|свет/i.test(o.msg) ? 'zamena-rozetok' : /сантехник|кран/i.test(o.msg) ? 'ustanovka-smesitelya' : /мебел/i.test(o.msg) ? 'sborka-mebeli' : '')); return window.OB[g] || 's-bag'; };
   const MN = ['', 'Андрей', 'Виктор', 'Денис', 'Олег', 'Павел'], STEP = ['Ищем мастера', 'Цена и время', 'Мастер едет', 'Готово'], AT = { new: 0, offer: 0, talk: 1, deal: 2, road: 2, done: 3, bad: 3, end: 4 };
   const title = (o) => o.i[0] ? o.i[0].t : cap1(o.msg || '') || 'Вызов мастера';
@@ -218,7 +218,7 @@
   $$('.rl').forEach((e) => io.observe(e));
   // заказам, оставленным раньше, даём номер, чтобы CRM их узнала
   { const l = mem('ol-orders'); if (l.some((o) => !o.id)) { mem('ol-orders', l.map((o, n) => (o.id ? o : { ...o, id: Date.now() - n, nt: title(o), pc: pict(o), mp: price(o.i.map((i) => get(i.id)).filter(Boolean)) }))); paint(); } }
-  addEventListener('storage', (e) => { if (['ol-demo-5', 'ol-orders'].includes(e.key)) paint(); if (e.key === 'ol-mod') showRevs(); });
+  addEventListener('storage', (e) => { if (['ol-demo-6', 'ol-orders'].includes(e.key)) paint(); if (e.key === 'ol-mod') showRevs(); });
   $('#city').value = city();
   // ширина по названию города: Safari сам её не подгоняет
   const fit = () => { const s = $('#city'), c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(s).font; s.style.width = Math.ceil(c.measureText(s.value).width) + 24 + 'px'; };

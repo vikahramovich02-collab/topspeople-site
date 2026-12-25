@@ -1,6 +1,6 @@
 // Прототип: CRM менеджера и два телефона, клиента и мастера. Заказ у всех один. Имена и переписка примерные, услуги, цены и города с сайта
 (() => {
-  const KEY = 'ol-demo-5', NAME = { g: 'CRM', c: 'Телефон клиента', m: 'Телефон мастера' };
+  const KEY = 'ol-demo-6', NAME = { g: 'CRM', c: 'Телефон клиента', m: 'Телефон мастера' };
   const M = { 1: 'Андрей', 2: 'Виктор', 3: 'Денис', 4: 'Олег', 5: 'Павел' };
   const e = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   const ic = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
@@ -13,9 +13,11 @@
   const OK = (p, tm) => ({ b: 'm', k: 'p', p, tm, ok: 1 }), T = 'Сегодня, ', Z = 'Завтра, ', Y = 'Вчера, ';
   // примерные заказы для показа
   const seed = () => ({
-    n: 1049, c: '', v: 0,
+    n: 1051, c: '', v: 0,
     o: [
-      [1048, 0, 'Минск', 'Собрать шкаф, 2 метра', 'Ольга', 'new', 0, 0, '', '12:40', []],
+      [1050, 0, 'Минск', 'Собрать шкаф, 2 метра', 'Ольга', 'new', 0, 0, '', '12:40', []],
+      [1049, 4, 'Минск', 'Заменить три розетки', 'Елена', 'offer', 3, 0, '', '12:25', [], { from: 'Почта' }],
+      [1048, 1, 'Брест', 'Поставить смеситель на кухне', 'Татьяна', 'talk', 2, 0, '', '12:05', [{ b: 's', t: `${M[2]} берёт ваш заказ` }, { b: 'm', t: 'Здравствуйте! Смеситель уже купили?' }, { b: 'c', t: 'Да, стоит в коробке' }]],
       [1047, 3, 'Минск', 'Подключить стиральную машину', 'Дмитрий', 'talk', 4, 0, '', '11:50', [{ b: 's', t: `${M[4]} берёт ваш заказ` }, { b: 'c', t: 'Здравствуйте! Когда сможете приехать?' }], { from: 'Звонок', fl: [{ k: 'wait', t: 'Мастер молчит 15 минут' }] }],
       [1046, 2, 'Гродно', 'Повесить карниз и две полки', 'Наталья', 'deal', 5, 60, Z + '10:00', '10:30', [OK(60, Z + '10:00')], { from: 'Партнёр' }],
       [1045, 4, 'Гомель', 'Две розетки на кухне искрят', 'Ирина', 'road', 3, 50, T + '14:00', '10:10', [{ b: 'm', t: 'Здравствуйте! Пришлите, пожалуйста, фото розеток' }, { b: 'c', t: 'Одна совсем чёрная, вторая пока держится' }, OK(50, T + '14:00'), { b: 's', t: 'Мастер выехал' }]],
@@ -56,7 +58,12 @@
     done: ['c', 'Клиент принимает работу'], bad: ['g', 'Менеджер разбирается с проблемой'],
     end: o.stars ? o.stl ? ['c', 'Клиент может заказать снова'] : ['m', 'Мастер рассчитывается с компанией'] : ['c', 'Клиент ставит оценку'],
   }[o.st];
-  const LB = { new: 'Нужен мастер', offer: 'Ждём мастера', talk: 'Договариваются', deal: 'Договорились', road: 'Мастер в работе', done: 'Клиент принимает', bad: 'Есть проблема', end: 'Готово' };
+  // этапы называются так, как в CRM клиента. «Прибыл» убран: на созвоне просили его убрать
+  const ST = ['Новый заказ', 'Назначили исполнителя', 'Связался с клиентом', 'На контроле менеджера', 'На исполнении', 'Проверка акта', 'Заказ выполнен'];
+  // мастер взял заказ, но ещё не написал клиенту: это пока «Назначили». Молчит или клиент недоволен: заказ сам уходит на контроль
+  const met = (o) => o.ms.some((x) => x.b === 'm');
+  const step = (o) => ({ new: 0, offer: 1, talk: met(o) ? 2 : 1, deal: 4, road: 4, done: 5, bad: 5, end: 6 })[o.st];
+  const at = (o) => (o.st === 'bad' || (['offer', 'talk'].includes(o.st) && o.fl.some((x) => x.k === 'wait')) ? 3 : step(o));
   const STEP = { new: 0, offer: 0, talk: 1, deal: 2, road: 2, done: 3, bad: 3, end: 4 };
   const ava = (m, c = '') => `<i class="av ${c}" style="background-image:url(/topspeople-site/img/h-${m}.webp)"></i>`;
 
@@ -81,12 +88,10 @@
   }).join('')}</div>`;
   const field = (r, ph) => `<form class="in" data-f="say" data-r="${r}">${r === 'g' ? '' : `<button type="button" data-a="photo" data-v="${r}" aria-label="Прислать фото" title="Прислать фото">${I.clip}</button>`}<input data-d="${r}.t" value="${e(U[r].t)}" placeholder="${ph}" aria-label="${ph}" autocomplete="off"><button class="go" aria-label="Отправить" title="Отправить">${I.send}</button></form>`;
   const steps = (o) => `<ol class="stp">${['Ищем мастера', 'Цена и время', 'Мастер едет', 'Готово'].map((t, i) => { const n = STEP[o.st]; const cur = i === (o.st === 'end' ? -1 : n === 1 ? 1 : n); return `<li class="${i < n || o.st === 'end' ? 'ok' : cur ? 'on' : ''}"><i></i>${i === 2 && o.st === 'deal' ? 'Ждём мастера' : t}</li>`; }).join('')}</ol>`;
-  // этапы называются так же, как процессы на карте бизнеса
-  const SG = ['Подбор мастера', 'Договорённость', 'Выезд и работа', 'Проверка акта', 'Расчёт мастера'], SI = { new: 0, offer: 0, talk: 1, deal: 2, road: 2, done: 3, bad: 3, end: 4 };
   const stage = (o, r) => {
-    const m = r === 'm', i = SI[o.st], full = o.st === 'end' && o.stl;
-    const t = { new: 'Выберите, кому отдать заказ', offer: 'Ждём ответ мастера', talk: pend(o) ? 'Клиент смотрит цену и время' : m ? 'Уточните задачу, назовите цену и время' : 'Мастер уточняет задачу', deal: pend(o) ? 'Клиент смотрит новую цену' : m ? 'Нажмите «Выехал», когда поедете' : 'Мастер скоро выедет', road: pend(o) ? 'Клиент смотрит новую цену' : m ? 'Закончите и сдайте работу с актом' : 'Мастер делает работу', done: m ? 'Клиент подтверждает сумму' : 'Сверяем акт с ответом клиента', bad: m ? 'Менеджер уже разбирается' : 'Клиент недоволен, помогите решить', end: full ? 'Готово, заказ закрыт' : m ? 'Клиент принял работу, рассчитайтесь с компанией' : 'Заказ закрыт, ждём расчёт мастера' }[o.st];
-    return `<div class="sg5"><p>${SG.slice(m ? 1 : 0).map((_, k) => `<i class="${k + (m ? 1 : 0) < i || full ? 'ok' : k + (m ? 1 : 0) === i ? 'on' : ''}"></i>`).join('')}</p><b>${SG[i]}</b><small>${t}</small></div>`;
+    const m = r === 'm', i = step(o), a = at(o), way = [0, 1, 2, 4, 5, 6].slice(m ? 1 : 0), full = o.st === 'end';
+    const t = { new: 'Выберите, кому отдать заказ', offer: a === 3 ? 'Мастер молчит, можно отдать другому' : 'Ждём ответ мастера', talk: pend(o) ? 'Клиент смотрит цену и время' : m ? met(o) ? 'Назовите цену и время' : 'Напишите клиенту и уточните задачу' : a === 3 ? 'Мастер молчит, можно отдать другому' : met(o) ? 'Мастер уточняет задачу' : 'Мастер взял заказ, ждём, когда напишет клиенту', deal: pend(o) ? 'Клиент смотрит новую цену' : m ? 'Нажмите «Выехал», когда поедете' : 'Мастер скоро выедет', road: pend(o) ? 'Клиент смотрит новую цену' : m ? 'Закончите и сдайте работу с актом' : 'Мастер делает работу', done: m ? 'Клиент подтверждает сумму' : 'Сверяем акт с ответом клиента', bad: m ? 'Менеджер уже разбирается' : 'Клиент недоволен, помогите решить', end: o.stl ? 'Мастер рассчитался с компанией' : m ? 'Клиент принял работу, рассчитайтесь с компанией' : 'Заказ закрыт, ждём расчёт мастера' }[o.st];
+    return `<div class="sg5${a === 3 ? ' hot' : ''}"><p>${way.map((k) => `<i class="${k < i || full ? 'ok' : k === i ? 'on' : ''}"></i>`).join('')}</p><b>${m && a === 1 ? 'Вам назначили заказ' : ST[a]}</b><small>${t}</small></div>`;
   };
   // одно событие каждый видит своими словами
   const SAY = [[/^(\S+) берёт ваш заказ$/, { m: 'Вы взяли заказ', g: '$1 берёт заказ' }], [/^Мастер выехал$/, { m: 'Вы выехали' }], [/^Мастер закончил работу$/, { m: 'Вы сдали работу' }], [/^Работа принята$/, { m: 'Клиент принял работу', g: 'Клиент принял работу', c: 'Вы приняли работу' }]];
@@ -135,8 +140,7 @@
   }
   // ─── менеджер ───
   const cand = (o) => { const f = sv(o).m; return [f, ...[1, 2, 3, 4, 5].filter((x) => x !== f)].filter((x) => !o.no.includes(x)).slice(0, 3); };
-  // этапы заказа, как в работе: слева новое, справа закрытое
-  const COL = [['Подбор мастера', ['new', 'offer']], ['Договорённость', ['talk']], ['Выезд и работа', ['deal', 'road']], ['Проверка акта', ['done', 'bad']], ['Готово', ['end']]];
+  // этапы заказа: слева новое, справа закрытое
   const hot = (o) => o.fl[0] ? o.fl[0].t : { new: 'Выберите мастера', bad: 'Клиент недоволен' }[o.st] || '';
   const PIC = { 'sborka-mebeli': 'q-wardrobe', 'ustanovka-smesitelya': 'c-faucet', 'muj-na-chas': 'c-drill', 'podkluchenie-stiraljnoy-mashini': 'p-washer', 'zamena-rozetok': 'c-socket' };
   const pic = (x) => `<i class="pc"><img src="/topspeople-site/img/${x.pc || PIC[x.g] || 's-bag'}.webp" alt=""></i>`;
@@ -154,7 +158,7 @@
   const telh = (x) => e(x.tel.replace(/[^+\d]/g, ''));
   const bad = (x) => x.st && x.st < 4 && !x.ok && !x.hide;
   const star5 = (n) => n ? `<span class="s5" role="img" aria-label="Оценка ${n} из 5">${[1, 2, 3, 4, 5].map((i) => `<svg viewBox="0 0 24 24" class="${i > n ? 'n' : ''}"><path d="m12 3.500 2.600 5.400 5.900.800-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900-4.300-4.100 5.900-.800z"/></svg>`).join('')}</span>` : '';
-  const LC = { new: 'r', bad: 'r', end: 'k' }, tag = (o) => `<em class="tg ${LC[o.st] || ''}">${LB[o.st]}</em>`;
+  const LC = { new: 'r', bad: 'r', end: 'k' }, tag = (o) => `<em class="tg ${at(o) === 3 ? 'r' : LC[o.st] || ''}">${ST[at(o)]}</em>`;
   const who = (o) => o.m ? `<span class="wh">${ava(o.m)}${M[o.m]}</span>` : '<small>Не выбран</small>';
   const sum = (l) => l.reduce((a, x) => a + (x.st === 'end' ? x.paid ?? x.p : 0), 0);
   const none = '<p class="no">Ничего не нашлось</p>';
@@ -170,12 +174,12 @@
     if (tab === 'o') {
       main = (u.view === 'l'
         ? L.length ? `<table><thead><tr><th>Заказ</th><th class="x">Клиент</th><th class="x">Мастер</th><th class="x">Когда</th><th>Этап</th><th class="r">Сумма</th></tr></thead><tbody>${L.map((x) => `<tr data-a="cur" data-v="${x.id}" class="${x.id === u.cur ? 'on' : ''}"><td><button data-a="cur" data-v="${x.id}">${pic(x)}<span><b>${e(sv(x).t)}</b><small>№ ${x.id}${x.from ? ', ' + x.from.toLowerCase() : ''}</small></span></button></td><td class="x">${e(x.nm)}<small>${e(x.city)}</small></td><td class="x">${who(x)}</td><td class="x">${e(x.tm) || '<small>Не назначено</small>'}</td><td>${tag(x)}</td><td class="r">${x.p ? rub(x.p) : ''}</td></tr>`).join('')}</tbody></table>` : none
-        : `<div class="kb">${COL.map(([t, st]) => { const l = L.filter((x) => st.includes(x.st)); return `<section><h3>${t}<i>${l.length}</i></h3>${l.map(card).join('')}</section>`; }).join('')}</div>`);
+        : `<div class="kb">${ST.map((t, i) => { const l = L.filter((x) => at(x) === i); return `<section><h3>${t}<i>${l.length}</i></h3>${l.map(card).join('')}</section>`; }).join('')}</div>`);
     }
     if (tab === 'd') main = `<div class="sh"><div class="hh"><span></span>${HR.map((h) => `<span>${h}</span>`).join('')}</div>${[1, 2, 3, 4, 5].map((m) => `<div><span class="wh">${ava(m)}<span><b>${M[m]}</b><small>${e((D.sv.find((x) => x.m === m) || {}).t)}</small></span></span>${HR.map((h) => { const x = all.find((y) => y.m === m && y.tm === `${day}, ${h}`); return `<span class="sl">${x ? `<button data-a="cur" data-v="${x.id}" class="${LC[x.st] || ''}"><b>${e(sv(x).t)}</b><small>${e(x.nm)}, ${e(x.city)}</small></button>` : ''}</span>`; }).join('')}</div>`).join('')}</div>`;
     if (tab === 'm') {
       const l = [1, 2, 3, 4, 5].map((m) => ({ m, s: D.sv.find((x) => x.m === m), l: all.filter((x) => x.m === m) })).filter((x) => !q || (M[x.m] + ' ' + x.s.t).toLowerCase().includes(q));
-      main = l.length ? `<table><thead><tr><th>Мастер</th><th>Сейчас</th><th class="x">Закрыл</th><th class="x">Оценка</th><th class="x">Расчёт</th><th class="r">Оплатили</th></tr></thead><tbody>${l.map(({ m, s, l }) => { const a = l.filter((x) => x.st !== 'end'), d = l.filter((x) => x.st === 'end'), r = d.filter((x) => x.stars); return `<tr><td><span class="wh big">${ava(m)}<span><b>${M[m]}</b><small>${e(s.t)}</small></span></span></td><td><div class="os">${a.map((x) => `<button class="rwo" data-a="cur" data-v="${x.id}">${e(x.nm)}, ${LB[x.st].toLowerCase()}</button>`).join('') || '<small>Свободен</small>'}</div></td><td class="x">${d.length || ''}</td><td class="x">${r.length ? `<span class="ra">${ic('<path d="m12 3.500 2.600 5.400 5.900.800-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900-4.300-4.100 5.900-.800z"/>')}${String(Math.round(r.reduce((a, x) => a + x.stars, 0) / r.length * 10) / 10).replace('.', ',')}</span>` : ''}</td><td class="x">${d.length ? (d.some((x) => !x.stl) ? 'Ждём' : 'Рассчитался') : ''}</td><td class="r">${d.length ? rub(sum(d)) : ''}</td></tr>`; }).join('')}</tbody></table>` : none;
+      main = l.length ? `<table><thead><tr><th>Мастер</th><th>Сейчас</th><th class="x">Закрыл</th><th class="x">Оценка</th><th class="x">Расчёт</th><th class="r">Оплатили</th></tr></thead><tbody>${l.map(({ m, s, l }) => { const a = l.filter((x) => x.st !== 'end'), d = l.filter((x) => x.st === 'end'), r = d.filter((x) => x.stars); return `<tr><td><span class="wh big">${ava(m)}<span><b>${M[m]}</b><small>${e(s.t)}</small></span></span></td><td><div class="os">${a.map((x) => `<button class="rwo" data-a="cur" data-v="${x.id}">${e(x.nm)}, ${ST[at(x)].toLowerCase()}</button>`).join('') || '<small>Свободен</small>'}</div></td><td class="x">${d.length || ''}</td><td class="x">${r.length ? `<span class="ra">${ic('<path d="m12 3.500 2.600 5.400 5.900.800-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900-4.300-4.100 5.900-.800z"/>')}${String(Math.round(r.reduce((a, x) => a + x.stars, 0) / r.length * 10) / 10).replace('.', ',')}</span>` : ''}</td><td class="x">${d.length ? (d.some((x) => !x.stl) ? 'Ждём' : 'Рассчитался') : ''}</td><td class="r">${d.length ? rub(sum(d)) : ''}</td></tr>`; }).join('')}</tbody></table>` : none;
     }
     if (tab === 'c') main = L.length ? `<table><thead><tr><th>Клиент</th><th class="x">Телефон</th><th class="x">Город</th><th>Заказ</th><th class="r">Оплатил</th></tr></thead><tbody>${L.map((x) => `<tr data-a="cur" data-v="${x.id}"><td><span class="wh big"><i class="li">${e(x.nm[0])}</i><b>${e(x.nm)}</b></span></td><td class="x">${e(x.ph)}</td><td class="x">${e(x.city)}</td><td><button class="rwo" data-a="cur" data-v="${x.id}">${e(sv(x).t)}</button> ${tag(x)}</td><td class="r">${x.st === 'end' ? rub(x.paid ?? x.p) : ''}</td></tr>`).join('')}</tbody></table>` : none;
     if (tab === 'r') {

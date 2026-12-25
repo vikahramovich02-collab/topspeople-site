@@ -183,3 +183,8 @@ td,th{border-color:#EFF0F2}.rl article{border-radius:26px;background:var(--l);bo
 .sg5 p{display:flex;gap:6px;margin-bottom:12px}.sg5 i{flex:1;height:5px;border-radius:9px;background:var(--g)}.sg5 .ok,.sg5 .on{background:var(--v)}.sg5 b,.sg5 small{display:block}.sg5 b{font-size:19px;line-height:24px}.sg5 small{margin-top:2px}mark{background:#fff;color:var(--t)}.ms:not(.me) mark{background:#fff}
 .fo select{-webkit-appearance:none;appearance:none;width:100%;min-height:50px;padding:0 48px 0 16px;border:0;border-radius:16px;font:inherit;color:var(--n);background:var(--p) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%2374787F' stroke-width='2.200' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 16px center}
 .m .tp{padding:4px 18px 14px}
+
+/* семь этапов, как в их CRM: доска листается вбок */
+.kb,.emb .kb{grid-template-columns:repeat(7,minmax(182px,1fr))}.kb h3{min-height:56px;gap:6px;align-items:flex-start;line-height:21px}
+.sg5.hot .on{background:#D9541E}
+@media(max-width:1180px){.kb{grid-template-columns:repeat(7,200px)}}@media(max-width:760px){.kb{grid-template-columns:repeat(7,78vw)}.kb h3{min-height:0}}
