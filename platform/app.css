@@ -170,3 +170,8 @@ td,th{border-color:#EFF0F2}.rl article{border-radius:26px;background:var(--l);bo
 @media(min-width:761px) and (max-width:1080px){.gn .lg{width:44px;padding:0 0 0 6px;overflow:hidden}.gn .lg img{height:26px;max-width:none}}
 @media(max-width:760px){.top .lg img{height:22px}}
 .kc strong{white-space:nowrap}.kc .k2{gap:7px}.kc .k2 .av{width:26px;height:26px}
+/* показ одной строкой: заново слева, что происходит по центру, экраны справа */
+.top{border-bottom:1px solid var(--g);padding-bottom:12px}.now{border:0;padding:0;min-height:48px}
+@media(min-width:761px){.top{grid-template-columns:1fr auto;gap:8px 16px}.top .rs{grid-column:1;grid-row:1;justify-self:start}.top .sw{grid-column:2;grid-row:1}.now{grid-column:1/-1;grid-row:2}}
+@media(min-width:1180px){.top{grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr)}.now{grid-column:2;grid-row:1;flex-wrap:nowrap}.top .sw{grid-column:3;justify-self:end}}
+@media(max-width:760px){.now{grid-column:1/-1;grid-row:3}}
