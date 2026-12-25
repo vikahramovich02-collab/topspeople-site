@@ -23,7 +23,7 @@
   }
   let revs = mem('ol-reviews');
   // заказ живёт в CRM: оттуда мастер, цена и этап. Пока его там не открыли, это новая заявка
-  const crm = (o) => { try { return (JSON.parse(localStorage.getItem('ol-demo-4')).o || []).find((x) => x.src === o.id); } catch { return 0; } };
+  const crm = (o) => { try { return (JSON.parse(localStorage.getItem('ol-demo-5')).o || []).find((x) => x.src === o.id); } catch { return 0; } };
   const pict = (o) => { const g = o.i[0] ? o.i[0].id.split('#')[0] : (Object.keys(S).find((k) => S[k].t.toLowerCase() === o.msg.toLowerCase()) || (/электрик|розетк|свет/i.test(o.msg) ? 'zamena-rozetok' : /сантехник|кран/i.test(o.msg) ? 'ustanovka-smesitelya' : /мебел/i.test(o.msg) ? 'sborka-mebeli' : '')); return window.OB[g] || 's-bag'; };
   const MN = ['', 'Андрей', 'Виктор', 'Денис', 'Олег', 'Павел'], STEP = ['Ищем мастера', 'Цена и время', 'Мастер едет', 'Готово'], AT = { new: 0, offer: 0, talk: 1, deal: 2, road: 2, done: 3, bad: 3, end: 4 };
   const title = (o) => o.i[0] ? o.i[0].t : cap1(o.msg || '') || 'Вызов мастера';
@@ -147,7 +147,7 @@
     if (q('[data-go]')) return order();
     if (q('[data-cat]')) { dlg.close(); return setTimeout(() => $('.all').offsetParent ? $('.all').click() : $('#q').focus(), 60); }
     if ((x = q('[data-chat]'))) { open('Чат с мастером', `<iframe class="cf" src="/topspeople-site/platform/?me=c&embed=1&src=${x.dataset.chat}" title="Чат с мастером"></iframe>`); return; }
-    if ((x = q('[data-rep]'))) { const o = mem('ol-orders')[x.dataset.rep]; cart = o.i.map((i) => i.id).filter(get); paint(); order(); const f = $('form', dlg); ['tel', 'city', 'adr', 'msg'].forEach((k) => (f[k].value = o[k] || f[k].value)); ev('order_repeat'); return; }
+    if ((x = q('[data-rep]'))) { const o = mem('ol-orders')[x.dataset.rep]; cart = o.i.map((i) => i.id).filter(get); paint(); order(); const f = $('form', dlg); ['tel', 'city', 'adr', 'msg'].forEach((k) => (f[k].value = o[k] || f[k].value)); f.dataset.rep = 1; ev('order_repeat'); return; }
     if ((x = q('[data-want]'))) { ev('want', { who: x.dataset.want }); return order(`Нужен ${x.dataset.want.toLowerCase()}`); }
     if ((x = q('[data-pick]'))) { $('#sr').hidden = true; $('#q').value = ''; if (!has(x.dataset.pick)) toggle(x.dataset.pick); return order(); }
     if (!q('.fs') && $('#sr')) $('#sr').hidden = true;
@@ -162,7 +162,7 @@
     const pick = f.dataset.pick, l = f.matches('.qf') && pick && !has(pick) ? [...cart, pick] : cart;
     const o = { id: Date.now(), at: new Date().toLocaleTimeString('ru-RU', { hour: 'numeric', minute: '2-digit' }), d: new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }), i: l.map((id) => ({ id, t: get(id).t })) };
     ['tel', 'city', 'adr', 'msg'].forEach((k) => (o[k] = f[k] ? f[k].value.trim() : k === 'city' ? city() : ''));
-    o.nt = title(o); o.pc = pict(o); o.mp = price(l.map(get));
+    o.nt = title(o); o.pc = pict(o); o.mp = price(l.map(get)); if (f.dataset.rep) o.rep = 1;
     mem('ol-orders', [o, ...mem('ol-orders')].slice(0, 20)); mem('ol-city', [o.city]); cart = []; f.reset(); delete f.dataset.pick; paint(); ev('order_submit', { items: o.i.length });
     // прототип: заявка остаётся в этом браузере. Для запуска здесь нужен запрос в CRM
     done('Заявка принята', `Перезвоним в рабочее время, пн–сб с 9:00 до 19:00`, '<a class="b" href="/topspeople-site/orders/">Мои заказы</a>');
@@ -218,7 +218,7 @@
   $$('.rl').forEach((e) => io.observe(e));
   // заказам, оставленным раньше, даём номер, чтобы CRM их узнала
   { const l = mem('ol-orders'); if (l.some((o) => !o.id)) { mem('ol-orders', l.map((o, n) => (o.id ? o : { ...o, id: Date.now() - n, nt: title(o), pc: pict(o), mp: price(o.i.map((i) => get(i.id)).filter(Boolean)) }))); paint(); } }
-  addEventListener('storage', (e) => { if (['ol-demo-4', 'ol-orders'].includes(e.key)) paint(); if (e.key === 'ol-mod') showRevs(); });
+  addEventListener('storage', (e) => { if (['ol-demo-5', 'ol-orders'].includes(e.key)) paint(); if (e.key === 'ol-mod') showRevs(); });
   $('#city').value = city();
   // ширина по названию города: Safari сам её не подгоняет
   const fit = () => { const s = $('#city'), c = document.createElement('canvas').getContext('2d'); c.font = getComputedStyle(s).font; s.style.width = Math.ceil(c.measureText(s.value).width) + 24 + 'px'; };
