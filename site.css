@@ -558,3 +558,4 @@ dialog .em h3+p a{color:inherit}.em>.nut{width:170px}dialog .em{padding-top:44px
 .oc{padding:20px 32px 20px 20px}.ow{padding:0;margin:22px 0 0;background:none}.ow p{font-size:18px;line-height:26px}.ow i{background-color:#fff}.ob{margin-top:18px}.os .ok:after,.os .on:after{background:var(--v)}.os .ok:has(+.ok):before,.os .ok:has(+.on):before{background:var(--v)}
 @media(max-width:760px){.oc{padding:12px 12px 16px}.ow{margin:18px 0 0}.ob{display:grid;grid-template-columns:1fr 1fr}.ob .b{font-size:16px;padding:0 8px}.ob .b:not(.s){grid-column:1/-1}}
 .rv .my{align-self:stretch}.my .wd{grid-column:1/-1;grid-row:5;margin:2px 0 0}.my .ps{grid-column:1/-1;grid-row:6;margin-top:10px}
+.rv .ra{grid-column:1/-1;grid-row:7;margin:14px 0 0;padding:12px 16px 14px;border-radius:18px;background:#fff;font-size:16px;line-height:23px;overflow-wrap:anywhere;white-space:pre-line}.ra b{display:block;font-weight:500;color:var(--t);font-size:15px}

@@ -54,7 +54,7 @@
     deal: pend(o) ? ['c', 'Клиент смотрит новую цену'] : ['m', 'Мастер отмечает, что выехал'],
     road: pend(o) ? ['c', 'Клиент смотрит новую цену'] : ['m', 'Мастер делает работу'],
     done: ['c', 'Клиент принимает работу'], bad: ['g', 'Менеджер разбирается с проблемой'],
-    end: o.stars ? ['c', 'Готово. Клиент может позвать того же мастера'] : ['c', 'Клиент ставит оценку'],
+    end: o.stars ? ['c', 'клиент может заказать снова'] : ['c', 'Клиент ставит оценку'],
   }[o.st];
   const LB = { new: 'Нужен мастер', offer: 'Ждём мастера', talk: 'Договариваются', deal: 'Договорились', road: 'Мастер в работе', done: 'Клиент принимает', bad: 'Есть проблема', end: 'Готово' };
   const STEP = { new: 0, offer: 0, talk: 1, deal: 2, road: 2, done: 3, bad: 3, end: 4 };
@@ -141,6 +141,7 @@
   // отзывы: на сайте они видны сразу, здесь менеджер разбирает плохие и прячет спам
   const loc = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
   const revs = () => { const m = loc('ol-mod', {}); return [...loc('ol-reviews', []).map((x) => ({ ...x, mine: 1 })), ...D.rv].map((x) => ({ ...x, ...m[x.id] })); };
+  const telh = (x) => e(x.tel.replace(/[^+\d]/g, ''));
   const bad = (x) => x.st && x.st < 4 && !x.ok && !x.hide;
   const star5 = (n) => n ? `<span class="s5" role="img" aria-label="Оценка ${n} из 5">${[1, 2, 3, 4, 5].map((i) => `<svg viewBox="0 0 24 24" class="${i > n ? 'n' : ''}"><path d="m12 3.500 2.600 5.400 5.900.800-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900-4.300-4.100 5.900-.800z"/></svg>`).join('')}</span>` : '';
   const LC = { new: 'r', bad: 'r', end: 'k' }, tag = (o) => `<em class="tg ${LC[o.st] || ''}">${LB[o.st]}</em>`;
@@ -169,10 +170,17 @@
     if (tab === 'c') main = L.length ? `<table><thead><tr><th>Клиент</th><th class="x">Телефон</th><th class="x">Город</th><th>Заказ</th><th class="r">Оплатил</th></tr></thead><tbody>${L.map((x) => `<tr data-a="cur" data-v="${x.id}"><td><span class="wh big"><i class="li">${e(x.nm[0])}</i><b>${e(x.nm)}</b></span></td><td class="x">${e(x.ph)}</td><td class="x">${e(x.city)}</td><td><button class="rwo" data-a="cur" data-v="${x.id}">${e(sv(x).t)}</button> ${tag(x)}</td><td class="r">${x.st === 'end' ? rub(x.paid ?? x.p) : ''}</td></tr>`).join('')}</tbody></table>` : none;
     if (tab === 'r') {
       const l = RL.filter((x) => (u.rf === 'h' ? x.hide : u.rf === 'b' ? bad(x) : !x.hide) && (!q || [x.w, x.m, x.sv, x.t, x.tel].join(' ').toLowerCase().includes(q)));
-      main = l.length ? `<div class="rl">${l.map((x) => { const od = x.oid && S.o.find((y) => y.src === x.oid); return `<article class="${bad(x) ? 'hot' : ''}"><div class="r1"><i class="li">${e((x.w || 'К')[0])}</i><span><b>${e(x.w)}</b><small>${e([x.d, x.m && 'мастер ' + x.m, x.sv].filter(Boolean).join(', '))}</small></span>${star5(x.st)}</div><p>${e(x.t)}</p>${(x.ph || []).length ? `<div class="r3">${x.ph.map((p) => `<img src="${p}" alt="Фото работы">`).join('')}</div>` : ''}<div class="r2"><em class="tg ${x.hide ? '' : bad(x) ? 'r' : 'k'}">${x.hide ? 'Скрыт с сайта' : bad(x) ? 'Нужно связаться' : x.ok ? 'Разобрались' : 'На сайте'}</em>${x.tel ? `<a href="tel:${e(x.tel.replace(/[^+\d]/g, ''))}">${e(x.tel)}</a>` : x.mine && bad(x) ? '<small>Телефон не оставили</small>' : ''}${od ? `<button data-a="cur" data-v="${od.id}">Заказ ${od.id}</button>` : ''}${bad(x) ? `<button data-a="rok" data-v="${x.id}">Разобрались</button>` : ''}<button data-a="rhide" data-v="${x.id}">${x.hide ? 'Вернуть на сайт' : 'Скрыть'}</button></div></article>`; }).join('')}</div>` : u.rf === 'b' && !q ? '<p class="no">Всё разобрано</p>' : u.rf === 'h' && !q ? '<p class="no">Скрытых отзывов нет</p>' : none;
+      main = l.length ? `<div class="rl">${l.map((x) => { return `<article class="${bad(x) ? 'hot' : ''}"><div class="r1"><i class="li">${e((x.w || 'К')[0])}</i><span><b>${e(x.w)}</b><small>${e([x.d, x.m && 'мастер ' + x.m, x.sv].filter(Boolean).join(', '))}</small></span>${star5(x.st)}</div><p>${e(x.t)}</p>${(x.ph || []).length ? `<div class="r3">${x.ph.map((p) => `<img src="${p}" alt="Фото работы">`).join('')}</div>` : ''}<div class="r2"><em class="tg ${x.hide ? '' : bad(x) ? 'r' : 'k'}">${x.hide ? 'Скрыт с сайта' : bad(x) ? 'Нужно связаться' : x.ok ? 'Разобрались' : 'На сайте'}</em>${x.re ? '<small>Ответили</small>' : ''}<button data-a="rv" data-v="${x.id}">Подробнее</button>${bad(x) && x.tel ? `<a class="b" href="tel:${telh(x)}">Позвонить</a>` : x.hide ? `<button data-a="rhide" data-v="${x.id}">Вернуть на сайт</button>` : `<button data-a="rans" data-v="${x.id}">${x.re ? 'Изменить ответ' : 'Ответить'}</button>`}</div></article>`; }).join('')}</div>` : u.rf === 'b' && !q ? '<p class="no">Всё разобрано</p>' : u.rf === 'h' && !q ? '<p class="no">Скрытых отзывов нет</p>' : none;
     }
     const list = `<nav class="gn" aria-label="Разделы CRM"><a class="lg" href="/topspeople-site/" aria-label="На сайт"><img src="/topspeople-site/logo.svg" width="224" height="30" alt="Отличные люди"></a>${Object.entries(TB).map(([k, t]) => `<button data-a="tab" data-v="${k}" aria-pressed="${k === tab}">${G[k]}<span>${t}</span>${{ o: wait, r: nb }[k] ? `<i title="Требуют внимания">${{ o: wait, r: nb }[k]}</i>` : ''}</button>`).join('')}<p class="us"><i class="li">М</i><span>Менеджер<small>Пн–сб, 9:00–19:00</small></span></p></nav>
       <div class="gw"><header class="gt"><h1>${TB[tab]}</h1>${find}${tools}<button class="b" data-a="add">${G.p}<span>Новый заказ</span></button></header><div class="gm">${main}</div></div>`;
+    const x = u.rv && RL.find((y) => String(y.id) === u.rv);
+    if (x) {
+      const od = x.oid && S.o.find((y) => y.src === x.oid);
+      const H = `<i class="li">${e((x.w || 'К')[0])}</i><div class="gh"><h2>${e(x.w)}</h2><small>Отзыв, ${e(x.d)}</small></div><button class="bk" data-a="rv" data-v="0" aria-label="Закрыть отзыв">${G.x}</button>`;
+      const inf = [['Мастер', e(x.m)], ['Что делали', e(x.sv)], ['Телефон', x.tel ? `<a href="tel:${telh(x)}">${e(x.tel)}</a>` : x.mine ? 'Не оставили' : ''], ['На сайте', x.hide ? 'Скрыт' : 'Виден всем'], ['Заказ', od ? `<button data-a="cur" data-v="${od.id}">№ ${od.id}</button>` : '']].filter((y) => y[1]);
+      return `${list}<div class="dt rvd" role="region" aria-label="Отзыв">${wrap(H, `${x.st ? `<p class="s6">${star5(x.st)}${bad(x) ? '<em class="tg r">Нужно связаться</em>' : x.ok ? '<em class="tg k">Разобрались</em>' : ''}</p>` : ''}<p class="rt">${e(x.t)}</p>${(x.ph || []).length ? `<div class="r3">${x.ph.map((p) => `<img src="${p}" alt="Фото работы">`).join('')}</div>` : ''}<dl class="dl">${inf.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl><div class="r2">${bad(x) ? `${x.tel ? `<a href="tel:${telh(x)}">Позвонить</a>` : ''}<button data-a="rok" data-v="${x.id}">Разобрались</button>` : ''}<button class="q" data-a="rhide" data-v="${x.id}">${x.hide ? 'Вернуть на сайт' : 'Скрыть с сайта'}</button></div><form class="fo" id="ra" data-f="reply"><label>Ответ на сайте<textarea data-d="g.re" rows="3" maxlength="600" placeholder="Увидят все под этим отзывом">${e(u.re ?? x.re)}</textarea></label></form>`, `<button class="b" form="ra">${x.re ? 'Сохранить ответ' : 'Опубликовать ответ'}</button>`)}</div>`;
+    }
     if (u.add) return `${list}<div class="dt" role="region" aria-label="Новый заказ">${wrap(`<h2>Новый заказ</h2><button class="bk" data-a="add" aria-label="Закрыть">${G.x}</button>`, `<form class="fo" id="gf" data-f="gnew"><div class="fs"><p>Что нужно сделать</p><div class="tc">${[...D.sv, { g: 'other', t: 'Другая работа' }].map((s) => `<button type="button" data-a="gsv" data-v="${s.g}" aria-pressed="${(u.g || D.sv[0].g) === s.g}">${e(s.t)}</button>`).join('')}</div></div><label>Задача<textarea data-d="g.txt" rows="3" placeholder="Что рассказал клиент">${e(u.txt)}</textarea></label><div class="rw"><label>Имя<input data-d="g.nm" value="${e(u.nm)}" required autocomplete="off"></label><label>Телефон<input data-d="g.ph" value="${e(u.ph ?? '+375 ')}" required inputmode="tel" autocomplete="off"></label></div><label>Город<input data-d="g.city" value="${e(u.city ?? 'Минск')}" list="ct" required autocomplete="off"></label><datalist id="ct">${D.ct.map((c) => `<option value="${c}">`).join('')}</datalist></form>`, '<button class="b" form="gf">Создать и выбрать мастера</button>')}</div>`;
     if (!o) return list;
     const pick = o.st === 'new' || U.g.sw === o.id;
@@ -225,10 +233,12 @@
     svc: (v) => { if (!v) U.c = {}; else U.c.g = v; },
     tab: (v) => { U.g = { tab: v, cur: 0, view: U.g.view }; },
     view: (v) => { U.g.view = v; }, day: (v) => { U.g.day = v; }, rf: (v) => { U.g.rf = v; },
+    rv: (v) => { U.g.rv = v === '0' ? '' : v; delete U.g.re; U.g.cur = 0; U.g.add = 0; },
+    rans: (v) => { A.rv(v); requestAnimationFrame(() => { const t = document.querySelector('#ra textarea'); if (t) t.focus(); }); },
     rok: (v) => { const m = loc('ol-mod', {}); m[v] = { ...m[v], ok: 1 }; localStorage.setItem('ol-mod', JSON.stringify(m)); },
     rhide: (v) => { const m = loc('ol-mod', {}); m[v] = { ...m[v], hide: !(m[v] || {}).hide }; localStorage.setItem('ol-mod', JSON.stringify(m)); }, hot: () => { U.g.hot = !U.g.hot; },
-    add: () => { U.g.add = !U.g.add; U.g.cur = 0; }, gsv: (v) => { U.g.g = v; },
-    cur: (v) => { U.g.cur = +v; U.g.sw = 0; U.g.add = 0; },
+    add: () => { U.g.rv = ''; U.g.add = !U.g.add; U.g.cur = 0; }, gsv: (v) => { U.g.g = v; },
+    cur: (v) => { U.g.rv = ''; U.g.cur = +v; U.g.sw = 0; U.g.add = 0; },
     give: (v, o) => { const was = o.m; if (was && was !== +v) { o.no.push(was); o.ms = o.ms.filter((x) => x.k !== 'p' || x.ok !== undefined); sys(o, 'Меняем мастера'); o.p = 0; o.tm = ''; } o.m = +v; o.st = 'offer'; o.rep = 0; U.g.sw = 0; o.fl = o.fl.filter((x) => x.k !== 'wait' && x.k !== 'skip'); U.m = {}; },
     sw: (v, o) => { U.g.sw = U.g.sw === o.id ? 0 : o.id; },
     ok: (v, o) => { o.fl.splice(+v, 1); },
@@ -273,6 +283,7 @@
       if (o.p && n !== o.p) flag(o, 'price', `Мастер меняет цену: было ${rub(o.p)}, стало ${rub(n)}`);
       o.ms.push({ b: 'm', k: 'p', p: n, tm: U.m.tm || o.tm || TM[1] }); calm(o); U.m = {};
     }
+    if (f === 'reply') { const m = loc('ol-mod', {}), id = U.g.rv; if (U.g.re !== undefined) { m[id] = { ...m[id], re: U.g.re.trim() }; localStorage.setItem('ol-mod', JSON.stringify(m)); } delete U.g.re; U.g.rv = ''; }
     if (f === 'gnew') {
       const u = U.g, c = D.ct.find((x) => x.toLowerCase() === (u.city ?? 'Минск').trim().toLowerCase()), bad = (k, t) => { const i = ev.target.querySelector(`[data-d="g.${k}"]`); i.setCustomValidity(t); i.reportValidity(); i.addEventListener('input', () => i.setCustomValidity(''), { once: true }); };
       if ((u.ph || '').replace(/\D/g, '').length < 9) return bad('ph', 'Проверьте номер телефона');
