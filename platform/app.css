@@ -179,3 +179,7 @@ td,th{border-color:#EFF0F2}.rl article{border-radius:26px;background:var(--l);bo
 @media(min-width:1180px){.top{grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr)}.top .rs{grid-column:3}}
 .rl{max-width:none}.r2 a.b,.r2 a.b:hover{width:auto;min-height:44px;background:var(--v);color:#fff;font-size:inherit}
 .rvd .rt{font-size:19px;line-height:28px;overflow-wrap:anywhere;white-space:pre-line}.s6{display:flex;align-items:center;gap:12px}.rvd .r2 button,.rvd .r2 a{background:var(--l)}.rvd .r2 .q{background:none;color:var(--t);margin-left:auto;padding:0 4px}.rvd .r2 .q:hover{color:var(--n);background:none}.dl a{color:inherit}.dl button{text-decoration:underline;text-underline-offset:3px}
+
+.sg5 p{display:flex;gap:6px;margin-bottom:12px}.sg5 i{flex:1;height:5px;border-radius:9px;background:var(--g)}.sg5 .ok,.sg5 .on{background:var(--v)}.sg5 b,.sg5 small{display:block}.sg5 b{font-size:19px;line-height:24px}.sg5 small{margin-top:2px}mark{background:#fff;color:var(--t)}.ms:not(.me) mark{background:#fff}
+.fo select{-webkit-appearance:none;appearance:none;width:100%;min-height:50px;padding:0 48px 0 16px;border:0;border-radius:16px;font:inherit;color:var(--n);background:var(--p) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%2374787F' stroke-width='2.200' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 16px center}
+.m .tp{padding:4px 18px 14px}

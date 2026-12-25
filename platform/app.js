@@ -54,7 +54,7 @@
     deal: pend(o) ? ['c', 'Клиент смотрит новую цену'] : ['m', 'Мастер отмечает, что выехал'],
     road: pend(o) ? ['c', 'Клиент смотрит новую цену'] : ['m', 'Мастер делает работу'],
     done: ['c', 'Клиент принимает работу'], bad: ['g', 'Менеджер разбирается с проблемой'],
-    end: o.stars ? ['c', 'клиент может заказать снова'] : ['c', 'Клиент ставит оценку'],
+    end: o.stars ? o.stl ? ['c', 'Клиент может заказать снова'] : ['m', 'Мастер рассчитывается с компанией'] : ['c', 'Клиент ставит оценку'],
   }[o.st];
   const LB = { new: 'Нужен мастер', offer: 'Ждём мастера', talk: 'Договариваются', deal: 'Договорились', road: 'Мастер в работе', done: 'Клиент принимает', bad: 'Есть проблема', end: 'Готово' };
   const STEP = { new: 0, offer: 0, talk: 1, deal: 2, road: 2, done: 3, bad: 3, end: 4 };
@@ -68,19 +68,28 @@
     const who = b === 'm' ? 'Мастер' : 'Клиент', num = b !== 'g' && t.match(PH), app = b !== 'g' && !num && AP.test(t);
     if (num) t = t.replace(PH, '\u0001');
     o.ms.push({ b, t, ...(img ? { img } : {}) });
-    if (num) { sys(o, 'Номер скрыли. Переписывайтесь здесь: если что-то пойдёт не так, менеджер поможет'); flag(o, 'num', `${who} отправил личный номер, мы его скрыли`); }
+    if (num) { sys(o, 'Личный номер скрыли, договаривайтесь здесь'); flag(o, 'num', `${who} отправил личный номер, мы его скрыли`); }
     if (app) { sys(o, 'Фото и размеры можно прислать прямо сюда'); flag(o, 'app', `${who} зовёт в другой мессенджер`); }
     if (b === 'm') calm(o);
   }
-  const txt = (t) => e(t).replace(/\u0001/g, '<mark>номер скрыт</mark>');
-  const chat = (o, r) => `<div class="ch">${o.ms.filter((x) => !x.to || x.to === r).map((x) => {
-    if (x.b === 's') return `<p class="sy">${txt(x.t)}</p>`;
+  const txt = (t) => e(t).replace(/\u0001/g, '<mark>скрыт</mark>');
+  const chat = (o, r) => `<div class="ch">${o.ms.filter((x) => !x.to || x.to.includes(r)).map((x) => {
+    if (x.b === 's') { const q = SAY.find((y) => y[0].test(x.t)); return `<p class="sy">${txt(q && q[1][r] ? x.t.replace(q[0], q[1][r]) : x.t)}</p>`; }
     const own = x.b === r, nm = own ? '' : `<small>${x.b === 'm' ? M[o.m] || 'Мастер' : x.b === 'g' ? 'Менеджер' : e(o.nm)}</small>`;
     if (x.k === 'p') return `<div class="ms pr${own ? ' me' : ''}">${nm}<b>${rub(x.p)}</b><span>${e(x.tm)}</span>${x.ok === undefined ? r === 'c' ? `<div class="bt"><button data-a="yes">Подходит</button><button class="l" data-a="no">Обсудить</button></div>` : '<em>Ждём ответ клиента</em>' : `<em>${x.ok ? I.ok + 'Согласовано' : 'Обсуждают'}</em>`}</div>`;
     return `<div class="ms${own ? ' me' : ''}">${nm}${x.img ? `<img src="${e(x.img)}" alt="Фото из переписки">` : ''}${x.t ? `<span>${txt(x.t)}</span>` : ''}</div>`;
   }).join('')}</div>`;
   const field = (r, ph) => `<form class="in" data-f="say" data-r="${r}">${r === 'g' ? '' : `<button type="button" data-a="photo" data-v="${r}" aria-label="Прислать фото" title="Прислать фото">${I.clip}</button>`}<input data-d="${r}.t" value="${e(U[r].t)}" placeholder="${ph}" aria-label="${ph}" autocomplete="off"><button class="go" aria-label="Отправить" title="Отправить">${I.send}</button></form>`;
   const steps = (o) => `<ol class="stp">${['Ищем мастера', 'Цена и время', 'Мастер едет', 'Готово'].map((t, i) => { const n = STEP[o.st]; const cur = i === (o.st === 'end' ? -1 : n === 1 ? 1 : n); return `<li class="${i < n || o.st === 'end' ? 'ok' : cur ? 'on' : ''}"><i></i>${i === 2 && o.st === 'deal' ? 'Ждём мастера' : t}</li>`; }).join('')}</ol>`;
+  // этапы называются так же, как процессы на карте бизнеса
+  const SG = ['Подбор мастера', 'Договорённость', 'Выезд и работа', 'Проверка акта', 'Расчёт мастера'], SI = { new: 0, offer: 0, talk: 1, deal: 2, road: 2, done: 3, bad: 3, end: 4 };
+  const stage = (o, r) => {
+    const m = r === 'm', i = SI[o.st], full = o.st === 'end' && o.stl;
+    const t = { new: 'Выберите, кому отдать заказ', offer: 'Ждём ответ мастера', talk: pend(o) ? 'Клиент смотрит цену и время' : m ? 'Уточните задачу, назовите цену и время' : 'Мастер уточняет задачу', deal: pend(o) ? 'Клиент смотрит новую цену' : m ? 'Нажмите «Выехал», когда поедете' : 'Мастер скоро выедет', road: pend(o) ? 'Клиент смотрит новую цену' : m ? 'Закончите и сдайте работу с актом' : 'Мастер делает работу', done: m ? 'Клиент подтверждает сумму' : 'Сверяем акт с ответом клиента', bad: m ? 'Менеджер уже разбирается' : 'Клиент недоволен, помогите решить', end: full ? 'Готово, заказ закрыт' : m ? 'Клиент принял работу, рассчитайтесь с компанией' : 'Заказ закрыт, ждём расчёт мастера' }[o.st];
+    return `<div class="sg5"><p>${SG.slice(m ? 1 : 0).map((_, k) => `<i class="${k + (m ? 1 : 0) < i || full ? 'ok' : k + (m ? 1 : 0) === i ? 'on' : ''}"></i>`).join('')}</p><b>${SG[i]}</b><small>${t}</small></div>`;
+  };
+  // одно событие каждый видит своими словами
+  const SAY = [[/^(\S+) берёт ваш заказ$/, { m: 'Вы взяли заказ', g: '$1 берёт заказ' }], [/^Мастер выехал$/, { m: 'Вы выехали' }], [/^Мастер закончил работу$/, { m: 'Вы сдали работу' }], [/^Работа принята$/, { m: 'Клиент принял работу', g: 'Клиент принял работу', c: 'Вы приняли работу' }]];
   const wrap = (h, b, f = '', top = '') => `${h ? `<div class="hd">${h}</div>` : ''}${top ? `<div class="tp">${top}</div>` : ''}<div class="bd">${b}</div>${f ? `<div class="ft">${f}</div>` : ''}`;
 
   // ─── клиент ───
@@ -91,7 +100,7 @@
       const s = D.sv.find((x) => x.g === u.g);
       return wrap(`<button class="bk" data-a="svc" data-v="" aria-label="Назад">${I.back}</button><h2>${s ? e(s.t) : 'Другая работа'}</h2>`,
         `${u.m ? `<div class="cd ma">${ava(u.m)}<span><b>Приедет ${M[u.m]}</b><small>Если занят, подберём другого</small></span></div>` : ''}<form class="fo" id="of" data-f="order">
-        <label>Расскажите о задаче<textarea data-d="c.txt" rows="3" placeholder="Например: шкаф 2 метра, есть инструкция">${e(u.txt)}</textarea></label>
+        <label>Расскажите о задаче<textarea data-d="c.txt" rows="3"${s ? '' : ' required'} placeholder="${{ 1: 'Например: шкаф 2 метра, есть инструкция', 2: 'Например: течёт кран на кухне', 3: 'Например: искрит розетка', 4: 'Например: новая машина, вода подведена', 5: 'Например: повесить карниз и две полки' }[s ? s.m : 5]}">${e(u.txt)}</textarea></label>
         <button type="button" class="ph1${u.img ? ' has' : ''}" data-a="photo" data-v="new">${u.img ? `<img src="${u.img}" alt="Ваше фото">Заменить фото` : I.clip + 'Добавить фото'}</button>
         <label>Город<select data-d="c.city">${D.ct.map((c) => `<option${c === (u.city || 'Минск') ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
         <label>Имя<input data-d="c.nm" value="${e(u.nm ?? 'Анна')}" required autocomplete="off"></label>
@@ -110,7 +119,7 @@
     const o = mine(), on = o && o.m && o.st !== 'new', u = U.m;
     const hd = (m) => `${m ? ava(m) : ''}<h2>${m ? M[m] : 'Мастер'}</h2>`;
     if (!on) return wrap(hd(0), '<div class="em"><b>Пока заказов нет</b><small>Придёт, когда клиент оставит заявку, а менеджер выберет мастера</small></div>');
-    const s = sv(o), job = `<div class="cd jb"><b>${e(s.t)}</b><small>${e(o.city)}${s.p ? `, от ${rub(s.p)}` : ''}</small>${o.txt ? `<p>${e(o.txt)}</p>` : ''}${o.img ? `<img src="${o.img}" alt="Фото клиента">` : ''}</div>`;
+    const s = sv(o), job = `<div class="cd jb"><b>${e(s.t)}</b><small>${e(o.nm)}, ${e(o.city)}</small>${o.p ? `<small>${rub(o.p)}, ${e(o.tm.toLowerCase())}</small>` : s.p ? `<small>от ${rub(s.p)}</small>` : ''}${o.txt ? `<p>${e(o.txt)}</p>` : ''}${o.img ? `<img src="${o.img}" alt="Фото клиента">` : ''}</div>`;
     const wait = o.fl.some((x) => x.k === 'wait') ? '<p class="nd">Клиент ждёт ответа уже 15 минут</p>' : '';
     if (o.st === 'offer') return wrap(hd(o.m), `<h1>${o.rep ? 'Вас зовут снова' : 'Новый заказ'}</h1>${wait}${job}`, `<div class="ac"><button class="b" data-a="take">Беру</button><button class="b l" data-a="skip">Не могу</button></div>`);
     let act = '';
@@ -121,13 +130,13 @@
       if (o.st === 'deal') act = '<div class="rw"><button class="b" data-a="road">Выехал</button><button class="b l" data-a="pf">Изменить цену</button></div>';
       if (o.st === 'road') act = '<div class="rw"><button class="b" data-a="df">Работа готова</button><button class="b l" data-a="pf">Изменить цену</button></div>';
     }
-    const end = { done: 'Клиент принимает работу', bad: 'Менеджер уже разбирается', end: o.stars ? `Заказ закрыт. Клиент поставил ${o.stars} из 5` : 'Заказ закрыт' }[o.st];
-    return wrap(hd(o.m), `${wait}${job}${chat(o, 'm')}`, pf || df || (o.st === 'end' ? `<div class="ac"><p class="nt">${end}</p>${o.stl ? '<p class="nt">С компанией рассчитались</p>' : '<button class="b" data-a="stl">Рассчитаться с компанией</button>'}</div>` : `${end ? `<p class="nt">${end}</p>` : act}${field('m', 'Сообщение клиенту')}`));
+    const end = o.stars ? `Клиент поставил ${o.stars} из 5` : '';
+    return wrap(hd(o.m), `${wait}${job}${chat(o, 'm')}`, pf || df || (o.st === 'end' ? `<div class="ac">${end ? `<p class="nt">${end}</p>` : ''}${o.stl ? '<p class="nt">С компанией рассчитались</p>' : '<button class="b" data-a="stl">Рассчитаться с компанией</button>'}</div>` : `${act}${field('m', 'Сообщение клиенту')}`), stage(o, 'm'));
   }
   // ─── менеджер ───
   const cand = (o) => { const f = sv(o).m; return [f, ...[1, 2, 3, 4, 5].filter((x) => x !== f)].filter((x) => !o.no.includes(x)).slice(0, 3); };
   // этапы заказа, как в работе: слева новое, справа закрытое
-  const COL = [['Новые', ['new', 'offer']], ['Договариваются', ['talk']], ['В работе', ['deal', 'road']], ['Проверить', ['done', 'bad']], ['Готово', ['end']]];
+  const COL = [['Подбор мастера', ['new', 'offer']], ['Договорённость', ['talk']], ['Выезд и работа', ['deal', 'road']], ['Проверка акта', ['done', 'bad']], ['Готово', ['end']]];
   const hot = (o) => o.fl[0] ? o.fl[0].t : { new: 'Выберите мастера', bad: 'Клиент недоволен' }[o.st] || '';
   const PIC = { 'sborka-mebeli': 'q-wardrobe', 'ustanovka-smesitelya': 'c-faucet', 'muj-na-chas': 'c-drill', 'podkluchenie-stiraljnoy-mashini': 'p-washer', 'zamena-rozetok': 'c-socket' };
   const pic = (x) => `<i class="pc"><img src="/topspeople-site/img/${x.pc || PIC[x.g] || 's-bag'}.webp" alt=""></i>`;
@@ -192,7 +201,7 @@
     const inf = `<dl class="dl">${[['Клиент', o.nm], ['Телефон', o.ph], ['Город', o.city], ...(o.from ? [['Откуда', o.from]] : []), ['Когда', o.tm || 'Не назначено'], [o.st === 'end' ? 'Оплатил' : 'Цена', o.st === 'end' ? rub(o.paid ?? o.p) : o.p ? rub(o.p) : 'Назовёт мастер'], ...(o.act ? [['По акту', rub(o.act)]] : []), ...(o.st === 'end' ? [['Расчёт мастера', o.stl ? 'Рассчитался' : 'Ждём']] : []), ...(o.stars ? [['Оценка', `${o.stars} из 5`]] : [])].map(([k, v]) => `<div><dt>${k}</dt><dd>${e(v)}</dd></div>`).join('')}</dl>`;
     const W = !pick && o.m ? `<div class="cd ma">${ava(o.m)}<span><b>${M[o.m]}</b><small>Мастер</small></span>${canSw ? '<button class="b l" data-a="sw">Сменить</button>' : ''}</div>` : '';
     const Q = o.txt || o.img ? `<div class="ms q"><small>${e(o.nm)}</small>${o.img ? `<img src="${o.img}" alt="Фото клиента">` : ''}${o.txt ? `<span>${e(o.txt)}</span>` : ''}</div>` : '';
-    return `${list}<div class="dt" role="region" aria-label="Заказ">${wrap(H, `${steps(o)}${P}${W}${inf}<h3 class="hc">Переписка</h3><div class="ch">${Q}</div>${chat(o, 'g')}`, ['new', 'end'].includes(o.st) ? '' : field('g', 'Написать обоим'), F)}</div>`;
+    return `${list}<div class="dt" role="region" aria-label="Заказ">${wrap(H, `${stage(o, 'g')}${P}${W}${inf}<h3 class="hc">Переписка</h3><div class="ch">${Q}</div>${chat(o, 'g')}`, ['new', 'end'].includes(o.st) ? '' : field('g', 'Написать обоим'), F)}</div>`;
   }
 
   // ─── отрисовка ───
@@ -292,7 +301,7 @@
       const n = num(U.m.act ?? o.p);
       if (!n) return ev.target.querySelector('input').focus();
       o.act = n; o.st = 'done'; sys(o, 'Мастер закончил работу');
-      if (U.m.ai) o.ms.push({ b: 'm', to: 'g', t: 'Акт', img: U.m.ai });
+      o.ms.push({ b: 'm', to: 'gm', t: `Акт на ${rub(n)}`, ...(U.m.ai ? { img: U.m.ai } : {}) });
       if (n !== o.p) flag(o, 'act', `В акте ${rub(n)}, а договорились на ${rub(o.p)}`);
       U.m = {};
     }
