@@ -99,8 +99,8 @@
         `<button class="b" form="of">${s ? `Вызвать мастера от ${rub(s.p)}` : 'Вызвать мастера'}</button>`);
     }
     const w = o.m && !['new', 'offer'].includes(o.st);
-    const body = `${steps(o)}${w ? `<div class="cd ma">${ava(o.m)}<span><b>${M[o.m]}</b><small>${o.p ? `${rub(o.p)} · ${e(o.tm)}` : 'Ваш мастер'}</small></span></div>` : `<div class="cd wt"><b>${o.st === 'offer' && o.rep ? `Спрашиваем, свободен ли ${M[o.m]}` : 'Подбираем мастера'}</b><small>Напишем сюда, как только найдём</small></div>`}${chat(o, 'c')}`;
-    let f = field('c', 'Сообщение');
+    const body = `${steps(o)}${w ? `<div class="cd ma">${ava(o.m)}<span><b>${M[o.m]}</b><small>${o.p ? `${rub(o.p)} · ${e(o.tm)}` : 'Ваш мастер'}</small></span></div>` : ''}<div class="ch"><div class="ms me">${o.img ? `<img src="${o.img}" alt="Ваше фото">` : ''}<span>${e(o.txt || sv(o).t)}</span></div>${w ? '' : `<div class="ms"><small>Отличные люди</small><span>${o.st === 'offer' && o.rep ? `Спрашиваем, свободен ли ${M[o.m]}. Ответ придёт сюда` : 'Заявку получили, подбираем мастера. Он напишет вам сюда'}</span></div>`}</div>${chat(o, 'c')}`;
+    let f = field('c', w ? 'Написать мастеру' : 'Дополнить заявку');
     if (o.st === 'done') f = `<div class="ac"><h3>Всё готово?</h3><label class="sm">Сколько заплатили, руб.<input data-d="c.paid" value="${e(u.paid ?? o.p)}" inputmode="decimal"></label><button class="b" data-a="accept">Да, всё хорошо</button><button class="b l" data-a="bad">Есть проблема</button></div>`;
     if (o.st === 'end') f = o.stars ? EMB ? '<p class="nt">Заказ закрыт. Спасибо!</p>' : `<div class="ac"><button class="b" data-a="again">Позвать мастера снова</button><button class="b l" data-a="fresh">Другая услуга</button></div>` : `<div class="ac"><h3>Как вам мастер?</h3><div class="ss">${[1, 2, 3, 4, 5].map((n) => `<button data-a="star" data-v="${n}" aria-label="Оценка ${n}">${ic('<path d="m12 3.500 2.600 5.400 5.900.800-4.300 4.100 1 5.900-5.200-2.800-5.200 2.800 1-5.900-4.300-4.100 5.900-.800z"/>')}</button>`).join('')}</div></div>`;
     return wrap(`<h2>${e(sv(o).t)}</h2><small>Заказ ${o.id}</small>`, body, f);
@@ -197,14 +197,13 @@
 
   // ─── отрисовка ───
   const V = { c: vc, g: vg, m: vm };
-  const ABOUT = { g: 'Здесь менеджер ведёт все заказы', c: 'Это клиент видит в телефоне', m: 'Это мастер видит в телефоне' };
   function draw() {
     const all = false, one = me, o = mine(), [w, t] = turn(o);
     document.body.className = 'one v-' + me + (EMB ? ' emb' : '');
     set(document.querySelector('.sw'), Object.entries(NAME).map(([k, n]) => `<button data-a="me" data-v="${k}" aria-pressed="${one === k}">${n}</button>`).join(''));
     const num = me === 'm' && o && ['talk', 'deal', 'road'].includes(o.st) && !o.fl.some((x) => x.k === 'num'), wait = me === 'm' && o && w === 'm' && ['offer', 'talk'].includes(o.st) && !o.fl.some((x) => x.k === 'wait');
     // кто сейчас делает следующий шаг: можно сразу перейти на его экран
-    set(document.querySelector('.now'), `<b>${ABOUT[me]}</b>${w === me ? (o || me === 'c' ? `<span>Сейчас: ${t[0].toLowerCase() + t.slice(1)}</span>` : '') : `<button class="nx" data-a="me" data-v="${w}">Дальше: ${t[0].toLowerCase() + t.slice(1)}${ic('<path d="M5 12h14M13 6l6 6-6 6"/>')}</button>`}${wait || num ? `<span class="tr">Попробовать: ${wait ? '<button data-a="wait">мастер молчит</button>' : ''}${num ? '<button data-a="num">мастер даёт свой номер</button>' : ''}</span>` : ''}`);
+    set(document.querySelector('.now'), `<b>Сейчас ${t[0].toLowerCase() + t.slice(1)}</b>${w === me ? '' : `<button class="nx" data-a="go" data-v="${w}">${{ g: 'Открыть заказ в CRM', c: 'Открыть телефон клиента', m: 'Открыть телефон мастера' }[w]}${ic('<path d="M5 12h14M13 6l6 6-6 6"/>')}</button>`}${wait || num ? `<span class="tr">Попробовать: ${wait ? '<button data-a="wait">мастер молчит</button>' : ''}${num ? '<button data-a="num">мастер даёт свой номер</button>' : ''}</span>` : ''}`);
     document.querySelectorAll('.p').forEach((p) => {
       const k = p.dataset.p;
       p.hidden = !all && k !== one;
@@ -232,6 +231,8 @@
   const lastP = (o) => o.ms.filter((x) => x.k === 'p' && x.ok === undefined).pop();
   const A = {
     me: (v) => { me = v; const q = new URLSearchParams(location.search); v === 'g' ? q.delete('me') : q.set('me', v); U.g.cur = 0; history.replaceState(0, '', location.pathname + (q + '' ? '?' + q : '')); },
+    // кнопка сверху ведёт сразу к этому заказу, искать его не надо
+    go: (v) => { A.me(v); if (v === 'g' && by(S.c)) U.g = { cur: S.c, tab: 'o', view: U.g.view }; },
     reset: () => { S = seed(); pull(); U = { g: { cur: 0 }, c: {}, m: {} }; },
     svc: (v) => { if (!v) U.c = {}; else U.c.g = v; },
     tab: (v) => { U.g = { tab: v, cur: 0, view: U.g.view }; },
