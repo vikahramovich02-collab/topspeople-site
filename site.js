@@ -193,23 +193,42 @@
     $('#sr').hidden = !w.length;
     $('#sr').innerHTML = l.length ? l.slice(0, 5).map(([, id, i]) => i.u && !id ? `<a href="${i.u}"><span>${esc(i.t)}</span><b>${i.c}</b></a>` : `<button type="button" data-pick="${id}"><span>${esc(i.t)}</span><b>${i.p ? 'от ' + rub(i.p) : ''}</b></button>`).join('') : '<p>Точного совпадения нет. Нажмите кнопку справа, оставьте телефон, и мы разберёмся</p>';
   });
-  // лента мастеров едет сама, под рукой останавливается, её можно листать
+  // лента мастеров едет сама: в центре карточка крупная, к краям плавно меньше. Под рукой останавливается, её можно листать
   const run = $('[data-run]');
   if (run) {
-    let at = 0, hold = 0, last = 0, own = 0;
-    const half = () => run.children[run.children.length / 2].offsetLeft - run.children[0].offsetLeft, calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const K = [...run.children], n = K.length / 3, M = 0.75, A = 1.15, calm = matchMedia('(prefers-reduced-motion: reduce)');
+    let at = 0, hold = 0, last = 0, own = 0, step = 0, wide = 0, first = 0, was = -1, seen = 1;
+    const size = () => { step = K[1].offsetLeft - K[0].offsetLeft; wide = run.clientWidth; first = K[0].offsetLeft + K[0].offsetWidth / 2; was = -1; };
+    // размер по расстоянию до центра; сдвиг равен площади под этой же кривой, поэтому просветы между карточками ровные
+    const draw = (x) => {
+      if (Math.abs(x - was) < 0.01) return; was = x;
+      const sub = run.scrollLeft - x;
+      K.forEach((k, i) => {
+        const d = (first + i * step - x - wide / 2) / step, s = M + (1 - M) / (1 + (d / A) ** 2), to = M * d + (1 - M) * A * Math.atan(d / A);
+        k.style.transform = `translate3d(${((to - d) * step + sub).toFixed(2)}px,0,0) scale(${s.toFixed(4)})`;
+      });
+    };
+    const loop = () => { const h = n * step; if (at < h / 2) at += h; else if (at >= h * 1.5) at -= h; else return; run.scrollLeft = at; };
     const stop = () => (hold = performance.now() + 1800);
+    size(); at = first + n * step - wide / 2; run.scrollLeft = at; draw(at);
+    addEventListener('resize', () => { const c = (at + wide / 2 - first) / step; size(); at = first + c * step - wide / 2; run.scrollLeft = at; draw(at); });
+    new IntersectionObserver((l) => (seen = l[l.length - 1].isIntersecting)).observe(run);
     run.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && (own = 1));
     run.addEventListener('pointerleave', () => (own = 0));
     run.addEventListener('focusin', () => (own = 1));
     run.addEventListener('focusout', () => (own = 0));
-    ['touchstart', 'touchmove', 'wheel'].forEach((n) => run.addEventListener(n, stop, { passive: true }));
-    run.addEventListener('scroll', () => { const h = half(); if (run.scrollLeft >= h) { run.scrollLeft -= h; at = run.scrollLeft; } });
+    ['touchstart', 'touchmove', 'wheel'].forEach((e) => run.addEventListener(e, stop, { passive: true }));
+    let v = 0;
     const go = (t) => {
       const d = Math.min(50, t - last); last = t;
-      if (own || t < hold || calm.matches || document.querySelector('dialog[open]')) at = run.scrollLeft;
-      else if (Math.abs(run.scrollLeft - at) > 2) { at = run.scrollLeft; hold = t + 400; }
-      else { at += d * 0.034; const h = half(); if (at >= h) at -= h; run.scrollLeft = at; }
+      if (seen) {
+        if (Math.abs(run.scrollLeft - at) > 1.5) { at = run.scrollLeft; hold = Math.max(hold, t + 600); v = 0; }
+        // трогается и тормозит мягко, без рывка
+        const want = own || t < hold || calm.matches || document.querySelector('dialog[open]') ? 0 : 0.036;
+        v += (want - v) * Math.min(1, d / 260);
+        if (v > 0.0005) { at += d * v; run.scrollLeft = at; }
+        loop(); draw(at);
+      }
       requestAnimationFrame(go);
     };
     requestAnimationFrame(go);

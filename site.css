@@ -568,3 +568,12 @@ dialog .em h3+p a{color:inherit}.em>.nut{width:170px}dialog .em{padding-top:44px
 /* размеры подобраны на глаз: буквы одного веса, хвостик «y» и листик не сдвигают строку */
 .ptn img{display:block;height:auto}.p-21vek{width:158px;transform:translateY(3px)}.p-newton{width:172px;transform:translateY(-3px)}.p-a100{width:132px}
 @media(max-width:760px){.ptn{padding:20px 12px 0}.ptn h2{margin-top:20px;font-size:26px}.ptn ul{gap:8px;margin-top:16px}.ptn li{height:88px;border-radius:22px}.p-21vek{width:84px;transform:translateY(2px)}.p-newton{width:92px;transform:translateY(-2px)}.p-a100{width:72px}}
+
+/* лента мастеров: крупная карточка в центре, размер ведёт site.js */
+.hm .hc{overflow-y:hidden}.hm .hc article{flex-basis:248px;will-change:transform}
+.hc article b{font-size:19px;line-height:24px}.hc article u{font-size:17px;line-height:22px}.hc article i{font-size:18px;line-height:24px}.hc article button{min-height:48px;font-size:17px}
+@media(min-width:761px){.hm .hs{margin-bottom:clamp(14px,2.6vh,36px)}.hm .hc{flex-basis:450px}}
+@media(max-width:760px){.hm .hc article{flex-basis:226px}.hm .hc{margin-top:20px}}
+/* «Платите, когда всё готово»: мягкий переход из светлого в голубой */
+.why{background:linear-gradient(100deg,#F3F5F8 0%,#E3ECF8 48%,#BFD5F8 100%)}
+@media(max-width:760px){.why{background:linear-gradient(180deg,#F3F5F8 0%,#E3ECF8 48%,#BFD5F8 100%)}}
